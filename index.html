@@ -1,95 +1,114 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diary Book</title><style>
-:root{--desk:#e7e8eb;--bg:#fffdf8;--ink:#111;--soft:#666;--faint:#ddd;--wash:#f4f3ef}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--desk);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:14px}
-.wrap{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;padding:12px}
-.book{display:grid;grid-template-columns:1fr 1fr;gap:4px;min-height:0;max-width:1280px;width:100%;margin:0 auto}
-.page{background:var(--bg);border:1px solid var(--faint);border-radius:6px;padding:16px;overflow:auto;display:grid;align-content:start;gap:10px}
-.ph{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--ink);padding-bottom:6px}
-.ph h1{margin:0;font-size:22px}.sub{color:var(--soft);font-size:12px}
-.btn{border:1px solid var(--ink);background:var(--bg);padding:5px 10px;border-radius:4px;cursor:pointer;font-size:12px}
-.btn.on{background:var(--ink);color:var(--bg)}
-.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-.mcell{border:1px solid var(--faint);min-height:64px;padding:4px;display:grid;grid-template-rows:auto minmax(0,1fr);gap:2px;background:var(--bg)}
-.mcell.today{background:var(--wash);border-color:var(--ink)}
-.mcell textarea{width:100%;height:100%;border:0;background:transparent;resize:none;font-size:11px}
-textarea.box{width:100%;min-height:80px;border:1px solid var(--faint);border-radius:4px;background:transparent;padding:8px;resize:vertical}
-.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.hitem,.row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--faint);gap:8px}
-@media(max-width:760px){.book{grid-template-columns:1fr;overflow:auto}}
-</style></head><body><div class="wrap"><div class="book"><section class="page" id="pl"></section><section class="page" id="pr"></section></div><nav class="tabs" id="tabs"><button class="btn" id="bToday">Today</button><button class="btn" data-v="month">Month</button><button class="btn" data-v="day">Day</button><button class="btn" data-v="habit">Habit</button><button class="btn" data-v="notes">Notes</button><button class="btn" data-v="set">Setting</button></nav></div><script>
-const KEY="diary_book_compact_v1";
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>증상기록장</title><style>
+:root{--bg:#fffdf8;--ink:#111;--soft:#666;--line:#111;--faint:#e4e2dc;--wash:#f4f2ec}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;font-size:14px;padding:16px}
+.wrap{max-width:960px;margin:0 auto;display:grid;gap:16px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+.top h1{margin:0;font-size:20px}.controls,.io{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,input,select{font:inherit;color:inherit}
+.btn{border:1px solid var(--line);background:var(--bg);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px}
+.btn:hover{background:var(--wash)}.btn.pri{background:var(--ink);color:var(--bg)}
+.sec-title{font-size:12px;font-weight:700;color:var(--soft);margin:8px 0 6px}
+.sgrid{display:flex;flex-wrap:wrap;gap:6px}
+.sbtn{border:1px solid var(--faint);background:var(--bg);padding:6px 10px;border-radius:999px;cursor:pointer;font-size:12.5px}
+.sbtn:hover{border-color:var(--line);background:var(--wash)}
+.list{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:86px 1fr auto auto;gap:8px;align-items:center;border:1px solid var(--faint);border-radius:10px;padding:8px 10px;background:#fff}
+.item input[type="time"]{border:1px solid var(--faint);border-radius:6px;padding:4px 6px;font-variant-numeric:tabular-nums}
+.item input[type="text"]{width:100%;border:0;border-bottom:1px solid var(--faint);padding:4px 2px;background:transparent}
+.empty{color:var(--soft);font-size:13px;padding:12px 0}
+@media(max-width:600px){.item{grid-template-columns:82px 1fr auto}.item .memo-col{grid-column:1 / -1}}
+</style></head><body><div class="wrap">
+  <div class="top">
+    <h1>증상기록장</h1>
+    <div class="controls">
+      <button class="btn" id="prevD">‹</button>
+      <input type="date" id="dateInp">
+      <button class="btn" id="nextD">›</button>
+      <button class="btn" id="todayBtn">오늘</button>
+    </div>
+    <div class="io">
+      <button class="btn" id="expBtn">JSON 내보내기</button>
+      <label class="btn" style="cursor:pointer">JSON 불러오기<input type="file" id="impInp" accept=".json,application/json" hidden></label>
+    </div>
+  </div>
+  <div id="symButtons"></div>
+  <div>
+    <div class="sec-title" id="logTitle">기록</div>
+    <div class="list" id="logList"></div>
+  </div>
+</div><script>
+const KEY="symptom_log_v1";
+const CATS={
+  "머리·신경":["두통","편두통","어지러움","현기증","이명","시야 흐림","눈 피로","목 뻣뻣함","손발 저림","두피 통증"],
+  "피로·전신":["만성 피로","무기력","오한","미열","식은땀","근육통","몸살기운","더위 민감","추위 민감","기운 없음"],
+  "소화기":["속쓰림","메스꺼움","복통","복부 팽만","가스참","설사","변비","구토","식욕 부진","역류감"],
+  "호흡·면역":["콧물","코막힘","재채기","인후통","기침","가래","숨참","가슴 답답함","두근거림","알레르기"],
+  "수면·마음·기타":["불면","과다수면","자주 깸","낮잠 필요","불안","초조","짜증","집중력 저하","허리 통증","어깨 결림"]
+};
 const pad=n=>String(n).padStart(2,"0");
-const today=()=>new Date().toISOString().slice(0,10);
-const def=()=>({diary:{},habits:[{id:"1",name:"물 마시기",icon:"💧",on:1},{id:"2",name:"독서",icon:"📖",on:1},{id:"3",name:"산책",icon:"🌿",on:1}],hlog:{},notes:[],icsUrl:""});
-let db=def();try{db={...def(),...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(_){}
-let view="day",cur=today();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
-const dayRec=d=>db.diary[d]||(db.diary[d]={joy:"",reset:"",tomorrow:"",log:"",todo:""});
-const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const nowTime=()=>{const n=new Date();return `${pad(n.getHours())}:${pad(n.getMinutes())}`;};
+let store={};try{store=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(_){}
+let curDate=fmt(new Date());
+const save=()=>localStorage.setItem(KEY,JSON.stringify(store));
+const dayArr=d=>(store[d]||(store[d]=[]));
 
-function shiftDay(d,n){const dt=new Date(d+"T12:00:00");dt.setDate(dt.getDate()+n);return dt.toISOString().slice(0,10);}
-
-function render(){
-  document.querySelectorAll("#tabs [data-v]").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
-  const pl=document.getElementById("pl"),pr=document.getElementById("pr");
-  if(view==="month"){
-    const [y,m]=cur.split("-").map(Number);
-    const first=new Date(y,m-1,1),lastDay=new Date(y,m,0).getDate();
-    const lead=(first.getDay()+6)%7;
-    let cells="";
-    for(let i=0;i<lead;i++)cells+=`<div class="mcell"></div>`;
-    for(let d=1;d<=lastDay;d++){
-      const ds=`${y}-${pad(m)}-${pad(d)}`;
-      const r=dayRec(ds);
-      cells+=`<div class="mcell${ds===today()?" today":""}"><button style="text-align:left;font-weight:700;background:none;border:0;cursor:pointer" data-d="${ds}">${d}</button><textarea data-mlog="${ds}" placeholder="기록">${esc(r.log)}</textarea></div>`;
-    }
-    pl.innerHTML=`<div class="ph"><h1>${y}.${pad(m)}</h1><div><button class="btn" id="prevM">‹</button> <button class="btn" id="nextM">›</button></div></div><div class="mgrid">${cells}</div>`;
-    pr.innerHTML=`<div class="ph"><span class="sub">월간 메모</span></div><span class="sub">선택한 날짜를 누르면 Day 화면으로 이동합니다.</span><textarea class="box" id="mMemo" placeholder="이번 달 메모">${esc(db.monthMemo||"")}</textarea>`;
-    document.getElementById("prevM").onclick=()=>{const dt=new Date(y,m-2,1);cur=dt.toISOString().slice(0,10);render();};
-    document.getElementById("nextM").onclick=()=>{const dt=new Date(y,m,1);cur=dt.toISOString().slice(0,10);render();};
-    document.getElementById("mMemo").oninput=e=>{db.monthMemo=e.target.value;save();};
-    pl.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{cur=b.dataset.d;view="day";render();});
-    pl.querySelectorAll("[data-mlog]").forEach(t=>t.oninput=e=>{dayRec(t.dataset.mlog).log=e.target.value;save();});
-    return;
-  }
-  if(view==="habit"){
-    const t=today();
-    db.hlog[t]=db.hlog[t]||{};
-    pl.innerHTML=`<div class="ph"><h1>Habit</h1><span class="sub">${t}</span></div>`+db.habits.map(h=>{
-      const v=!!db.hlog[t][h.id];
-      return `<div class="hitem"><span>${esc(h.icon)} ${esc(h.name)}</span><button class="btn${v?" on":""}" data-ht="${h.id}">${v?"완료":"체크"}</button></div>`;
-    }).join("");
-    pr.innerHTML=`<div class="ph"><span class="sub">새 습관 추가</span></div><div class="row"><input id="hn" placeholder="습관 이름" style="flex:1;padding:5px"><button class="btn on" id="ha">추가</button></div>`;
-    pl.querySelectorAll("[data-ht]").forEach(b=>b.onclick=()=>{db.hlog[t][b.dataset.ht]=!db.hlog[t][b.dataset.ht];save();render();});
-    document.getElementById("ha").onclick=()=>{const v=document.getElementById("hn").value.trim();if(!v)return;db.habits.push({id:String(Date.now()),name:v,icon:"✨",on:1});save();render();};
-    return;
-  }
-  if(view==="notes"){
-    pl.innerHTML=`<div class="ph"><h1>Notes</h1><span class="sub">${db.notes.length}개</span></div><input id="nt" placeholder="제목" style="padding:6px;margin-bottom:6px"><textarea class="box" id="nb" placeholder="노트 내용"></textarea><button class="btn on" id="ns">저장</button>`;
-    pr.innerHTML=`<div class="ph"><span class="sub">노트 목록</span></div>`+(db.notes.map(n=>`<div class="row"><div><b>${esc(n.title)}</b><div class="sub">${esc(n.body)}</div></div><button class="btn" data-nd="${n.id}">삭제</button></div>`).join("")||`<span class="sub">노트가 없습니다.</span>`);
-    document.getElementById("ns").onclick=()=>{const title=document.getElementById("nt").value.trim(),body=document.getElementById("nb").value;if(!title)return;db.notes.unshift({id:String(Date.now()),date:today(),title,body});save();render();};
-    pr.querySelectorAll("[data-nd]").forEach(b=>b.onclick=()=>{db.notes=db.notes.filter(x=>x.id!==b.dataset.nd);save();render();});
-    return;
-  }
-  if(view==="set"){
-    pl.innerHTML=`<div class="ph"><h1>Setting</h1><span class="sub">백업 · 복원</span></div><div class="row"><button class="btn on" id="exp">JSON 내보내기</button><label class="btn">JSON 불러오기<input type="file" id="imp" accept=".json,.html,application/json,text/plain" hidden></label></div>`;
-    pr.innerHTML=`<div class="ph"><span class="sub">아이클라우드 캘린더(.ics)</span></div><input id="ics" value="${esc(db.icsUrl||"")}" placeholder="공개 캘린더 URL" style="padding:6px"><button class="btn" id="icsSave">주소 저장</button>`;
-    document.getElementById("exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download=`diary-${today()}.json`;a.click();};
-    document.getElementById("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{db={...def(),...JSON.parse(await f.text())};save();render();alert("불러왔습니다.");}catch(_){alert("JSON 파일을 확인해 주세요.");}};
-    document.getElementById("icsSave").onclick=()=>{db.icsUrl=document.getElementById("ics").value.trim();save();alert("저장했습니다.");};
-    return;
-  }
-  const r=dayRec(cur);
-  pl.innerHTML=`<div class="ph"><h1>${cur}</h1><div><button class="btn" id="pD">‹</button> <button class="btn" id="nD">›</button></div></div>`+
-    [["joy","Joy (작은 기쁨)"],["reset","Reset (생각 비우기)"],["tomorrow","Tomorrow (내일의 나)"]].map(([k,l])=>`<span class="sub">${l}</span><textarea class="box" data-df="${k}">${esc(r[k])}</textarea>`).join("");
-  pr.innerHTML=`<div class="ph"><span class="sub">To do · Log</span><button class="btn" id="icsMake">일정(.ics) 만들기</button></div>`+
-    [["todo","To do"],["log","Log"]].map(([k,l])=>`<span class="sub">${l}</span><textarea class="box" data-df="${k}">${esc(r[k])}</textarea>`).join("");
-  document.getElementById("pD").onclick=()=>{cur=shiftDay(cur,-1);render();};
-  document.getElementById("nD").onclick=()=>{cur=shiftDay(cur,1);render();};
-  document.getElementById("icsMake").onclick=()=>{const d=cur.replace(/-/g,""),nd=shiftDay(cur,1).replace(/-/g,"");const ics=`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${nd}\r\nSUMMARY:${(r.todo||"다이어리 일정").replace(/\r?\n/g," ")}\r\nEND:VEVENT\r\nEND:VCALENDAR`;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download=`${cur}.ics`;a.click();};
-  document.querySelectorAll("[data-df]").forEach(t=>t.oninput=()=>{r[t.dataset.df]=t.value;save();});
+function renderButtons(){
+  const box=document.getElementById("symButtons");
+  box.innerHTML=Object.entries(CATS).map(([cat,arr])=>
+    `<div class="sec-title">${cat}</div><div class="sgrid">${arr.map(s=>`<button class="sbtn" data-sym="${s}">${s}</button>`).join("")}</div>`
+  ).join("");
+  box.querySelectorAll("[data-sym]").forEach(b=>{
+    b.onclick=()=>{
+      dayArr(curDate).push({id:Date.now()+"_"+Math.random().toString(36).slice(2,6),name:b.dataset.sym,time:nowTime(),note:""});
+      save();renderLogs();
+    };
+  });
 }
-document.querySelectorAll("#tabs [data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;render();});
-document.getElementById("bToday").onclick=()=>{cur=today();view="day";render();};
-render();
+
+function renderLogs(){
+  document.getElementById("dateInp").value=curDate;
+  const arr=dayArr(curDate);
+  document.getElementById("logTitle").textContent=`${curDate} 기록 (${arr.length}건 · 같은 증상 중복 기록 및 시간 수정 가능)`;
+  const list=document.getElementById("logList");
+  if(!arr.length){list.innerHTML=`<div class="empty">이 날짜에 기록된 증상이 없습니다. 위 버튼을 눌러 추가하세요.</div>`;return;}
+  list.innerHTML=arr.map(item=>`
+    <div class="item" data-id="${item.id}">
+      <input type="time" value="${item.time||""}" aria-label="기록 시간">
+      <div><b>${item.name}</b></div>
+      <button class="btn" data-del="${item.id}">삭제</button>
+      <div class="memo-col"><input type="text" value="${(item.note||"").replace(/"/g,"&quot;")}" placeholder="강도·메모 (선택)"></div>
+    </div>
+  `).join("");
+  list.querySelectorAll(".item").forEach(row=>{
+    const item=arr.find(x=>x.id===row.dataset.id);
+    if(!item)return;
+    const tInp=row.querySelector('input[type="time"]');
+    const nInp=row.querySelector('input[type="text"]');
+    tInp.onchange=()=>{item.time=tInp.value;save();};
+    nInp.oninput=()=>{item.note=nInp.value;save();};
+    row.querySelector("[data-del]").onclick=()=>{
+      store[curDate]=arr.filter(x=>x.id!==item.id);
+      save();renderLogs();
+    };
+  });
+}
+
+function moveDay(n){const d=new Date(curDate+"T12:00:00");d.setDate(d.getDate()+n);curDate=fmt(d);renderLogs();}
+document.getElementById("prevD").onclick=()=>moveDay(-1);
+document.getElementById("nextD").onclick=()=>moveDay(1);
+document.getElementById("todayBtn").onclick=()=>{curDate=fmt(new Date());renderLogs();};
+document.getElementById("dateInp").onchange=e=>{if(e.target.value){curDate=e.target.value;renderLogs();}};
+document.getElementById("expBtn").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(store,null,2)],{type:"application/json"}));
+  a.download=`symptom-log-${fmt(new Date())}.json`;a.click();
+};
+document.getElementById("impInp").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{store=JSON.parse(await f.text());save();renderLogs();alert("불러왔습니다.");}catch(_){alert("올바른 JSON 파일이 아닙니다.");}
+};
+
+renderButtons();
+renderLogs();
 </script></body></html>
