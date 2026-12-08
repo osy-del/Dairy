@@ -1,54 +1,762 @@
-{
-  "diary": {},
-  "week": {},
-  "month": {},
-  "notes": [],
-  "habits": [
-    {
-      "Category": "건강관리",
-      "Order": 1,
-      "Start": "2026-12-07",
-      "Icon": "💧",
-      "name": "물 마시기",
-      "On": "__YES__",
-      "id": "h_water"
-    },
-    {
-      "Order": 2,
-      "Category": "자기계발",
-      "Start": "2026-12-07",
-      "Icon": "📖",
-      "name": "독서 20분",
-      "id": "h_read",
-      "On": "__YES__"
-    },
-    {
-      "Start": "2026-12-07",
-      "Order": 3,
-      "name": "산책하기",
-      "Icon": "🌿",
-      "id": "h_walk",
-      "Category": "생활",
-      "On": "__YES__"
-    },
-    {
-      "Category": "마음",
-      "Icon": "✍️",
-      "name": "하루 회고",
-      "Start": "2026-12-07",
-      "On": "__YES__",
-      "id": "h_journal",
-      "Order": 4
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Diary Book</title>
+  <style>
+    :root {
+      --desk: #e7e8eb;
+      --bg: #fffdf8;
+      --ink: #111111;
+      --line: #111111;
+      --soft: rgba(0, 0, 0, .54);
+      --faint: rgba(0, 0, 0, .14);
+      --wash: #f4f3ef;
+      --point: #111111;
+      --f: "Avenir Next", "Avenir", "Apple SD Gothic Neo", "Pretendard", "Helvetica Neue", Arial, sans-serif;
+      --hair: 1px;
+      color-scheme: light;
     }
-  ],
-  "hlog": {},
-  "photos": {},
-  "icalEvents": [],
-  "settings": {
-    "wstart": 0,
-    "mstart": 0,
-    "hshow": "on",
-    "icsUrl": "",
-    "icsLastSync": ""
-  }
-}
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: var(--f);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 1px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .app {
+      height: 100%;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      gap: 10px;
+    }
+
+    .book {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 0;
+      gap: 2px;
+    }
+
+    .page {
+      background: var(--bg);
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: 18px 22px 12px;
+      overflow: hidden;
+      border: var(--hair) solid var(--faint);
+    }
+    .page.l {
+      border-radius: 6px 0 0 6px;
+      box-shadow: -4px 6px 18px rgba(0, 0, 0, .07);
+    }
+    .page.r {
+      border-radius: 0 6px 6px 0;
+      box-shadow: 4px 6px 18px rgba(0, 0, 0, .07);
+    }
+
+    .ph {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      min-height: 36px;
+    }
+    .ph h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -.01em;
+      line-height: 1.1;
+    }
+    .ph .sub {
+      font-size: 12.5px;
+      color: var(--soft);
+    }
+    .ph .sp { margin-left: auto; }
+
+    .nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: .08em;
+    }
+    .nav button {
+      padding: 4px 8px;
+      border: var(--hair) solid var(--faint);
+      border-radius: 4px;
+    }
+    .nav button:hover { background: var(--wash); }
+    .nav .now-btn {
+      color: var(--soft);
+      border-color: transparent;
+    }
+
+    .pb {
+      min-height: 0;
+      padding-top: 10px;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr);
+      overflow: auto;
+    }
+
+    .pf {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      letter-spacing: .12em;
+      color: var(--soft);
+      padding-top: 6px;
+      min-height: 22px;
+    }
+
+    .tabs {
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .tabs button {
+      font-size: 11px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: var(--hair) solid var(--faint);
+      color: var(--soft);
+    }
+    .tabs button[aria-pressed="true"] {
+      background: var(--point);
+      color: var(--bg);
+      border-color: var(--point);
+    }
+    .tabs button.today-btn {
+      background: var(--wash);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Year */
+    .ygrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: column;
+      border-top: var(--hair) solid var(--line);
+      border-left: var(--hair) solid var(--line);
+      min-height: 0;
+    }
+    .ycard {
+      border-right: var(--hair) solid var(--line);
+      border-bottom: var(--hair) solid var(--line);
+      padding: 8px 10px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 4px;
+      min-height: 0;
+    }
+    .ycard.now { background: color-mix(in srgb, var(--point) 4%, var(--bg)); }
+    .yh { display: flex; justify-content: space-between; align-items: baseline; }
+    .yh b { font-size: 14px; }
+    .yh span { font-size: 10px; color: var(--soft); }
+    .yta {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      resize: none;
+      font-size: 12px;
+      line-height: 1.45;
+      overflow: auto;
+    }
+
+    /* Month */
+    .mdow {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-align: center;
+      padding-bottom: 6px;
+      color: var(--soft);
+    }
+    .mgrid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-auto-rows: minmax(0, 1fr);
+      border-top: var(--hair) solid var(--line);
+      border-left: var(--hair) solid var(--line);
+      height: 100%;
+      min-height: 0;
+    }
+    .mcell {
+      border-right: var(--hair) solid var(--line);
+      border-bottom: var(--hair) solid var(--line);
+      padding: 4px 5px;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 2px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .mcell.out { background: var(--wash); opacity: .55; }
+    .mcell.today { background: color-mix(in srgb, var(--point) 6%, var(--bg)); }
+    .mcell .dnum {
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+    .mcell .mbody {
+      overflow: auto;
+      font-size: 11px;
+      line-height: 1.35;
+      display: grid;
+      gap: 2px;
+      align-content: start;
+    }
+    .ev-pill {
+      display: block;
+      text-align: left;
+      font-size: 10.5px;
+      background: var(--wash);
+      border-left: 2px solid var(--ink);
+      padding: 1px 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mta-cell {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: transparent;
+      resize: none;
+      font-size: 11px;
+      line-height: 1.35;
+      overflow: auto;
+    }
+
+    .mside-box {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 10px;
+      height: 100%;
+      min-height: 0;
+    }
+    .label {
+      font-size: 10.5px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--soft);
+      font-weight: 600;
+    }
+    .box-ta {
+      width: 100%;
+      height: 100%;
+      border: var(--hair) solid var(--faint);
+      border-radius: 4px;
+      background: transparent;
+      resize: none;
+      padding: 8px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    /* Checklist / Todo */
+    .todo-list { display: grid; gap: 4px; align-content: start; overflow: auto; }
+    .todo-item {
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr) 18px;
+      gap: 6px;
+      align-items: center;
+      padding: 3px 0;
+      border-bottom: var(--hair) solid var(--faint);
+      font-size: 12.5px;
+    }
+    .todo-item.done span { text-decoration: line-through; color: var(--soft); }
+    .todo-add {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .todo-add input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      border-bottom: var(--hair) solid var(--line);
+      background: transparent;
+      padding: 4px 2px;
+      font-size: 12.5px;
+    }
+
+    /* Week */
+    .wlist { display: grid; gap: 8px; align-content: start; }
+    .wday {
+      border-bottom: var(--hair) solid var(--faint);
+      padding-bottom: 6px;
+      display: grid;
+      gap: 4px;
+    }
+    .wday.today { background: color-mix(in srgb, var(--point) 4%, var(--bg)); padding: 6px; border-radius: 4px; }
+    .wday-head { display: flex; justify-content: space-between; align-items: baseline; }
+    .wday-head button { font-weight: 700; font-size: 13px; }
+    .wday-head span { font-size: 10.5px; color: var(--soft); }
+    .wday textarea {
+      width: 100%;
+      min-height: 44px;
+      border: 0;
+      background: transparent;
+      resize: vertical;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+
+    /* Day */
+    .dcol { display: grid; gap: 10px; align-content: start; }
+    .sleep-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: var(--hair) solid var(--faint);
+      font-size: 12.5px;
+    }
+    .sleep-bar input {
+      width: 68px;
+      border: 0;
+      border-bottom: var(--hair) solid var(--faint);
+      background: transparent;
+      padding: 2px 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .sleep-pill {
+      padding: 2px 8px;
+      border: var(--hair) solid var(--line);
+      border-radius: 999px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .dfld { display: grid; gap: 3px; }
+    .dfld textarea {
+      width: 100%;
+      min-height: 54px;
+      border: var(--hair) solid var(--faint);
+      border-radius: 4px;
+      background: transparent;
+      resize: vertical;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .dhab-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding-bottom: 6px;
+      border-bottom: var(--hair) solid var(--faint);
+    }
+    .hchip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: var(--hair) solid var(--faint);
+      font-size: 12px;
+    }
+    .hchip.s2 { background: var(--point); color: var(--bg); border-color: var(--point); }
+    .hchip.s1 { background: color-mix(in srgb, var(--point) 22%, var(--bg)); border-color: var(--point); }
+
+    .photo-box {
+      border: var(--hair) dashed var(--faint);
+      border-radius: 6px;
+      padding: 8px;
+      display: grid;
+      gap: 8px;
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+      gap: 6px;
+    }
+    .photo-grid img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 4px;
+      display: block;
+    }
+
+    /* Notes */
+    .note-form {
+      display: grid;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: var(--hair) solid var(--faint);
+      margin-bottom: 10px;
+    }
+    .note-form input[type="text"], .note-form textarea, .note-form select {
+      width: 100%;
+      border: var(--hair) solid var(--faint);
+      border-radius: 4px;
+      background: transparent;
+      padding: 6px 8px;
+      font-size: 12.5px;
+    }
+    .note-card {
+      border: var(--hair) solid var(--faint);
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: grid;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .note-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--soft);
+    }
+
+    /* Habit */
+    .hrow-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: var(--hair) solid var(--faint);
+      gap: 8px;
+    }
+    .hadd-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .hadd-row input, .hadd-row select {
+      border: var(--hair) solid var(--faint);
+      border-radius: 4px;
+      background: transparent;
+      padding: 5px 8px;
+      font-size: 12.5px;
+    }
+
+    /* Settings */
+    .set-sec { display: grid; gap: 10px; margin-bottom: 16px; }
+    .set-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: var(--hair) solid var(--faint);
+    }
+    .set-row p { margin: 2px 0 0; font-size: 11.5px; color: var(--soft); }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      background: var(--bg);
+    }
+    .btn:hover { background: var(--wash); }
+    .btn.pri { background: var(--point); color: var(--bg); }
+    .url-inp {
+      width: 100%;
+      border: var(--hair) solid var(--line);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-size: 12px;
+      background: var(--bg);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 58px;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--bg);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    @media (max-width: 760px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100%; }
+      .book { grid-template-columns: 1fr; height: auto; gap: 10px; }
+      .page { overflow: visible; }
+      .page.l, .page.r { border-radius: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="book">
+      <section class="page l" id="pl"></section>
+      <section class="page r" id="pr"></section>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="다이어리 화면 전환">
+      <button class="today-btn" id="btn-today">Today</button>
+      <button data-v="year">Year</button>
+      <button data-v="month">Month</button>
+      <button data-v="week">Week</button>
+      <button data-v="day">Day</button>
+      <button data-v="notes">Notes</button>
+      <button data-v="habit">Habit</button>
+      <button data-v="settings">Setting</button>
+    </nav>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+    const STORAGE_KEY = "diary_book_v1_data";
+    const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const DOW = ["MON","TUE","WED","THU","FRI","SAT","SUN"];
+    const TAGS = ["📘 소설","📗 에세이","🎨 그리기","🧶 만들기","🎬 영화","☕️ 카페","🌳 산책·여행","💡 생각"];
+
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function fmtDate(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function parseDate(s) {
+      const [y, m, d] = String(s || "").split("-").map(Number);
+      return new Date(y || 2026, (m || 1) - 1, d || 1);
+    }
+    function addDays(s, n) {
+      const d = parseDate(s);
+      d.setDate(d.getDate() + n);
+      return fmtDate(d);
+    }
+    function todayStr() { return fmtDate(new Date()); }
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    }
+
+    function defaultState() {
+      const t = todayStr();
+      return {
+        diary: {},
+        week: {},
+        month: {},
+        notes: [],
+        habits: [
+          { id: "h_water", name: "물 마시기", Icon: "💧", Category: "건강관리", Order: 1, On: "__YES__", Start: t },
+          { id: "h_read", name: "독서 20분", Icon: "📖", Category: "자기계발", Order: 2, On: "__YES__", Start: t },
+          { id: "h_walk", name: "산책하기", Icon: "🌿", Category: "생활", Order: 3, On: "__YES__", Start: t },
+          { id: "h_journal", name: "하루 회고", Icon: "✍️", Category: "마음", Order: 4, On: "__YES__", Start: t }
+        ],
+        hlog: {},
+        photos: {},
+        icalEvents: [],
+        settings: {
+          wstart: 0,
+          mstart: 0,
+          hshow: "on",
+          icsUrl: "",
+          icsLastSync: ""
+        }
+      };
+    }
+
+    function loadState() {
+      const base = defaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        return {
+          ...base,
+          ...parsed,
+          diary: parsed.diary || {},
+          week: parsed.week || {},
+          month: parsed.month || {},
+          notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+          habits: Array.isArray(parsed.habits) && parsed.habits.length ? parsed.habits : base.habits,
+          hlog: parsed.hlog || {},
+          photos: parsed.photos || {},
+          icalEvents: Array.isArray(parsed.icalEvents) ? parsed.icalEvents : [],
+          settings: { ...base.settings, ...(parsed.settings || {}) }
+        };
+      } catch (_) {
+        return base;
+      }
+    }
+
+    let state = loadState();
+    let view = "day";
+    let cursor = todayStr();
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast("저장 공간이 부족합니다. 사진 용량이나 백업을 확인해 주세요.");
+      }
+    }
+
+    function ensureDiary(d) {
+      if (!state.diary[d]) {
+        state.diary[d] = {
+          "Wake Up": "",
+          "In Bed": "",
+          "Sleep Journal": "",
+          "Morning Note": "",
+          "Joy": "",
+          "Reset": "",
+          "Tomorrow": "",
+          "Comment": "",
+          "Event": "",
+          "To do": "",
+          "Log": "",
+          "Body": ""
+        };
+      }
+      return state.diary[d];
+    }
+
+    function weekStart(dStr) {
+      const d = parseDate(dStr);
+      const sun = state.settings.wstart === 1;
+      const diff = sun ? d.getDay() : (d.getDay() + 6) % 7;
+      d.setDate(d.getDate() - diff);
+      return fmtDate(d);
+    }
+
+    function weekNo(wsStr) {
+      const d = parseDate(wsStr);
+      const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7));
+      const w1 = new Date(t.getFullYear(), 0, 4);
+      return 1 + Math.round(((t - w1) / 864e5 - 3 + ((w1.getDay() + 6) % 7)) / 7);
+    }
+
+    function calcSleep(d) {
+      const rec = state.diary[d];
+      if (!rec) return "";
+      const m1 = /^(\d{1,2}):(\d{2})$/.exec((rec["Wake Up"] || "").trim());
+      const m2 = /^(\d{1,2}):(\d{2})$/.exec((rec["In Bed"] || "").trim());
+      if (!m1 || !m2) return "";
+      let mins = (+m1[1] * 60 + +m1[2]) - (+m2[1] * 60 + +m2[2]);
+      if (mins <= 0) mins += 1440;
+      if (mins > 960) return "";
+      return `${Math.floor(mins / 60)}h ${pad2(mins % 60)}m`;
+    }
+
+    function eventsForDate(d) {
+      const list = [];
+      for (const ev of state.icalEvents || []) {
+        if (ev.date === d) list.push({ title: ev.title, time: ev.time || "", isCal: true });
+      }
+      const rec = state.diary[d];
+      if (rec && rec.Event) {
+        for (const line of rec.Event.split("\n")) {
+          const clean = line.replace(/^\s*[◦•-]\s*/, "").trim();
+          if (clean) list.push({ title: clean, time: "", isCal: false });
+        }
+      }
+      return list;
+    }
+
+    function downloadICS(title, dateStr) {
+      const cleanDate = dateStr.replace(/-/g, "");
+      const nextDay = addDays(dateStr, 1).replace(/-/g, "");
+      const ics = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Diary Book//KO",
+        "BEGIN:VEVENT",
+        `UID:${Date.now()}@diarybook`,
+        `DTSTAMP:${cleanDate}T000000Z`,
+        `DTSTART;VALUE=DATE:${cleanDate}`,
+        `DTEND;VALUE=DATE:${nextDay}`,
+        `SUMMARY:${title.replace(/\r?\n/g, " ")}`,
+        "END:VEVENT",
+        "END:VCALENDAR"
+      ].join("\r\n");
+      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${dateStr}-event.ics`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(".ics 일정 파일을 만들었습니다. 아이폰 캘린더로 열어 추가하세요.");
+    }
+
+    async function syncICS() {
+      const rawUrl = (state.settings.icsUrl || "").trim();
+      if (!rawUrl) {
+        showToast("먼저 Setting 탭에 아이클라우드(.ics) 캘린더 주소를 입력해 주세요.");
+        return;
+      }
+      const fetchUrl = rawUrl.replace(/^webcal:\/\//i, "https://");
+      try {
+        const res = await fetch(fetchUrl);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        const events = [];
+        const blocks = text.split("BEGIN:VEVENT").slice(1);
+        for (const blk of blocks) {
+          const sumMatch = /SUMMARY[^:]*:([^\r\n]+)/.exec(blk);
+          const dtMatch = /DTSTART[^:]*:([^\r\n]+)/.exec(blk);
+          if (!sumMatch || !dtMatch) continue;
+          const title = sumMatch[1].replace(/\\,/g, ",").replace(/\\n/g, " ").trim();
+          const rawDt = dtMatch[1].trim();
+          const y = rawDt.slice(0, 4), m = rawDt.slice(4, 6), d = rawDt.slice(6, 8);
+          if (!/^\d{4}$/.test(y)) continue;
+          const dateStr = `${y}-${m}-${d}`;
+          let timeStr = "";
+          const tIdx = rawDt.indexOf("T");
+          if (tIdx !== -1 && rawDt.length >= tIdx + 5) {
+            timeStr = `${rawDt.slice(tIdx + 1, tIdx + 3)}:${rawDt.slice(tIdx + 3, tIdx + 5)}`;
+          }
+          events.push({ date: dateStr, time: timeStr, title });
